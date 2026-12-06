@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>朝の支度タイマー</title>
+<meta name="theme-color" content="#241a22">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #241a22; color: #f5eef2; font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 18px 40px; }
+  .date { text-align: center; color: #cbb8c2; font-size: 20px; margin: 6px 0 14px; }
+  .tabs { display: flex; background: #3a2b34; border-radius: 999px; padding: 5px; gap: 4px; margin-bottom: 12px; }
+  .tabs button { flex: 1; border: 0; background: transparent; color: #d8c2cd; font-size: 19px; padding: 12px 0; border-radius: 999px; cursor: pointer; }
+  .tabs button.on { background: #4a3642; color: #fff; font-weight: bold; }
+  .subrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .daytoggle { display: flex; background: #3a2b34; border-radius: 999px; padding: 4px; gap: 4px; }
+  .daytoggle button { border: 0; background: transparent; color: #d8c2cd; font-size: 16px; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
+  .daytoggle button.on { background: #4a3642; color: #fff; font-weight: bold; }
+  .gear { border: 0; background: #3a2b34; color: #e8cdd8; font-size: 16px; padding: 10px 20px; border-radius: 999px; cursor: pointer; }
+  .card { background: #33262e; border-radius: 22px; padding: 22px 20px; margin-bottom: 16px; }
+  .progress-line { text-align: center; color: #e8b7c8; font-size: 19px; margin-bottom: 10px; }
+  .bar { height: 12px; background: #4a3642; border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; background: #f2a0b8; width: 0%; transition: width .4s; }
+  .bar.over > div { background: #ff5d5d; }
+  .task-name { text-align: center; font-size: 34px; font-weight: bold; margin: 18px 0 2px; word-break: break-all; }
+  .deadline { text-align: center; color: #cbb8c2; font-size: 19px; margin-bottom: 6px; }
+  .count { text-align: center; font-size: 84px; font-weight: bold; color: #f2a0b8; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .count.over { color: #ff5d5d; }
+  .count.paused { color: #9db8d6; }
+  .sub { text-align: center; color: #cbb8c2; font-size: 17px; min-height: 24px; }
+  .big { display: block; width: 100%; border: 0; border-radius: 999px; background: #f2a0b8; color: #3a1420; font-size: 30px; font-weight: bold; padding: 20px 0; margin-top: 18px; cursor: pointer; }
+  .big:active { transform: scale(.98); }
+  .row { display: flex; gap: 12px; margin-top: 12px; }
+  .row button { flex: 1; border: 0; border-radius: 999px; padding: 15px 0; font-size: 19px; cursor: pointer; background: #4a3642; color: #e8cdd8; }
+  .row button.blue { background: #33506b; color: #cfe2f5; }
+  .links { display: flex; justify-content: center; gap: 34px; margin-top: 16px; }
+  .links button { background: none; border: 0; color: #cbb8c2; font-size: 16px; text-decoration: underline; cursor: pointer; }
+  .list button { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; border-radius: 18px; background: #3a2b34; color: #f5eef2; padding: 16px; margin-bottom: 10px; font-size: 20px; cursor: pointer; }
+  .list button.done { background: #4a3642; color: #e8b7c8; }
+  .list button.skipped { opacity: .55; }
+  .list .dot { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 3px solid #6b5560; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .list button.done .dot { background: #f2a0b8; border-color: #f2a0b8; color: #3a1420; }
+  .list small { display: block; color: #cbb8c2; font-size: 15px; margin-top: 2px; }
+  .done-msg { text-align: center; font-size: 30px; font-weight: bold; margin: 22px 0 6px; }
+  .done-sub { text-align: center; color: #e8b7c8; font-size: 20px; }
+  .note { text-align: center; color: #9c8690; font-size: 14px; margin-top: 22px; line-height: 1.6; }
+  .start-list { color: #cbb8c2; font-size: 18px; line-height: 2; }
+  .empty { text-align: center; color: #cbb8c2; font-size: 20px; padding: 30px 0; }
+  /* 設定画面 */
+  .settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .settings-head h2 { margin: 0; font-size: 22px; }
+  .section-head { color: #e8b7c8; font-size: 17px; font-weight: bold; margin: 4px 0 12px; }
+  .person-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .person-row input[type="text"] {
+    flex: 1; background: #241a22; color: #f5eef2; border: 1px solid #6b5560; border-radius: 10px;
+    font-size: 18px; padding: 10px 12px; font-family: inherit;
+  }
+  .table-scroll { overflow-x: auto; border-radius: 16px; }
+  table.settings { width: 100%; min-width: 680px; border-collapse: collapse; background: #33262e; }
+  table.settings th, table.settings td { padding: 10px 8px; border-bottom: 1px solid #4a3642; text-align: left; vertical-align: middle; }
+  table.settings th { color: #e8b7c8; font-size: 15px; white-space: nowrap; }
+  table.settings td.no { color: #cbb8c2; text-align: center; width: 36px; }
+  table.settings select, table.settings input[type="text"] {
+    background: #241a22; color: #f5eef2; border: 1px solid #6b5560; border-radius: 10px;
+    font-size: 17px; padding: 9px 8px; font-family: inherit;
+  }
+  table.settings select { cursor: pointer; }
+  table.settings input[type="text"] { width: 100%; min-width: 180px; }
+  .time-cell { white-space: nowrap; }
+  .del { border: 0; background: #4a3642; color: #e8cdd8; width: 38px; height: 38px; flex: none; border-radius: 50%; font-size: 17px; cursor: pointer; }
+  .add-row { display: block; width: 100%; border: 2px dashed #6b5560; background: transparent; color: #e8cdd8; font-size: 18px; padding: 14px 0; border-radius: 16px; margin-top: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="date" id="date"></div>
+  <div id="app"></div>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   子どもの朝支度タイマー
+   - 名前マスタ（people）を設定画面で編集。タスク表の「名前」は
+     マスタからのプルダウン選択で、改名は全タスクに反映される。
+   - 名前・タスク設定・進捗はこのブラウザの localStorage に保存
+     （サーバーには送られない）。
+   - タイマー画面は「名前」×「平日/休日（毎日含む）」のタスクを時刻順に表示。
+   - 締め切りは各タスクの「時間」。一時停止すると締め切りも後ろへずれる。
+   ============================================================ */
+var DEFAULT_PEOPLE = ["長男", "次男", "長女", "ママ", "パパ"];
+var DAYTYPES = ["平日", "休日", "毎日"];
+var LS_PEOPLE = "kidsTimer.people.v1";
+var LS_SETTINGS = "kidsTimer.settings.v1";
+var LS_PROGRESS = "kidsTimer.progress.v1";
+var LS_UI = "kidsTimer.ui.v1";
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function pad2(n) { return String(n).padStart(2, "0"); }
+function todayKey() {
+  var d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+/* 全角=1、半角=0.5 で数えた文字幅 */
+function textWidth(s) {
+  var w = 0;
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    w += (c <= 0x7e || (c >= 0xff61 && c <= 0xff9f)) ? 0.5 : 1;
+  }
+  return w;
+}
+function trimToWidth(s, max) {
+  while (textWidth(s) > max) s = s.slice(0, -1);
+  return s;
+}
+
+/* ---------- 名前マスタ ---------- */
+function loadPeople() {
+  try {
+    var arr = JSON.parse(localStorage.getItem(LS_PEOPLE) || "null");
+    if (Array.isArray(arr) && arr.length > 0 &&
+        arr.every(function (n) { return typeof n === "string" && n.trim() !== ""; })) {
+      return arr;
+    }
+  } catch (e) { /* 壊れていたら初期値へ */ }
+  savePeople(DEFAULT_PEOPLE.slice());
+  return DEFAULT_PEOPLE.slice();
+}
+function savePeople(p) {
+  try { localStorage.setItem(LS_PEOPLE, JSON.stringify(p)); } catch (e) {}
+}
+var people = loadPeople();
+
+/* ---------- タスク設定データ ---------- */
+function seedSettings() {
+  return [
+    { id: uid(), name: "長男", day: "平日", hour: 6,  minute: 45, task: "水筒準備" },
+    { id: uid(), name: "長男", day: "平日", hour: 19, minute: 0,  task: "プリントをママに渡す" },
+    { id: uid(), name: "次男", day: "平日", hour: 6,  minute: 45, task: "水筒準備" }
+  ];
+}
+function loadSettings() {
+  try {
+    var raw = localStorage.getItem(LS_SETTINGS);
+    if (raw) {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr;
+    }
+  } catch (e) { /* 保存データが壊れていたら初期値へ */ }
+  var seed = seedSettings();
+  saveSettings(seed);
+  return seed;
+}
+function saveSettings(rows) {
+  try { localStorage.setItem(LS_SETTINGS, JSON.stringify(rows)); } catch (e) {}
+}
+var settings = loadSettings();
+
+/* ---------- UI状態・進捗 ---------- */
+var view = "timer";                 // "timer" | "settings"
+var person = people[0];
+var dayOverride = null;             // {date, type} 祝日などの手動切替（当日だけ）
+try {
+  var ui = JSON.parse(localStorage.getItem(LS_UI) || "{}");
+  if (people.indexOf(ui.person) >= 0) person = ui.person;
+  if (ui.dayOverride && ui.dayOverride.date === todayKey()) dayOverride = ui.dayOverride;
+} catch (e) {}
+function saveUi() {
+  try { localStorage.setItem(LS_UI, JSON.stringify({ person: person, dayOverride: dayOverride })); } catch (e) {}
+}
+function autoDayType() {
+  var dow = new Date().getDay();
+  return (dow === 0 || dow === 6) ? "休日" : "平日";
+}
+function dayType() { return dayOverride ? dayOverride.type : autoDayType(); }
+
+function loadProgress() {
+  try {
+    var all = JSON.parse(localStorage.getItem(LS_PROGRESS) || "{}");
+    var key = todayKey() + "|" + person;
+    if (all[key]) return all[key];
+  } catch (e) {}
+  return { started: false, done: {}, skip: {}, shiftMs: 0 };
+}
+function saveProgress(p) {
+  try {
+    var all = JSON.parse(localStorage.getItem(LS_PROGRESS) || "{}");
+    /* 古い日付の進捗は捨てる */
+    Object.keys(all).forEach(function (k) {
+      if (k.indexOf(todayKey() + "|") !== 0) delete all[k];
+    });
+    all[todayKey() + "|" + person] = p;
+    localStorage.setItem(LS_PROGRESS, JSON.stringify(all));
+  } catch (e) {}
+}
+var progress = loadProgress();
+var paused = false;
+var pauseStart = null;
+var forcedId = null;                // リストからタップして選んだタスク
+
+function todayTasks() {
+  var dt = dayType();
+  return settings
+    .filter(function (r) { return r.name === person && (r.day === dt || r.day === "毎日") && r.task.trim() !== ""; })
+    .slice()
+    .sort(function (a, b) { return (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute); });
+}
+function deadlineOf(r) {
+  var d = new Date();
+  d.setHours(r.hour, r.minute, 0, 0);
+  return new Date(d.getTime() + (progress.shiftMs || 0));
+}
+function timeLabel(r) { return pad2(r.hour) + ":" + pad2(r.minute); }
+function currentTask(tasks) {
+  if (forcedId) {
+    var f = tasks.filter(function (t) { return t.id === forcedId; })[0];
+    if (f && !progress.done[f.id] && !progress.skip[f.id]) return f;
+    forcedId = null;
+  }
+  return tasks.filter(function (t) { return !progress.done[t.id] && !progress.skip[t.id]; })[0] || null;
+}
+function fmt(ms) {
+  var neg = ms < 0;
+  var s = Math.floor(Math.abs(ms) / 1000);
+  var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  var str = h > 0
+    ? h + ":" + pad2(m) + ":" + pad2(ss)
+    : pad2(m) + ":" + pad2(ss);
+  return (neg ? "+" : "") + str;
+}
+
+/* ---------- 操作 ---------- */
+function switchPersonByIndex(i) {
+  person = people[i]; saveUi();
+  progress = loadProgress();
+  paused = false; pauseStart = null; forcedId = null;
+  render();
+}
+function setDayType(type) {
+  dayOverride = (type === autoDayType()) ? null : { date: todayKey(), type: type };
+  saveUi();
+  progress = loadProgress();
+  paused = false; pauseStart = null; forcedId = null;
+  render();
+}
+function openSettings() { view = "settings"; render(); }
+function closeSettings() {
+  view = "timer";
+  progress = loadProgress();
+  render();
+}
+function startRoutine() { progress.started = true; saveProgress(progress); render(); }
+function finishTask(how) {
+  var tasks = todayTasks();
+  var cur = currentTask(tasks);
+  if (!cur) return;
+  if (how === "done") progress.done[cur.id] = true; else progress.skip[cur.id] = true;
+  forcedId = null;
+  saveProgress(progress);
+  render();
+}
+function skipTask() { finishTask("skip"); }
+function backOne() {
+  var tasks = todayTasks();
+  for (var i = tasks.length - 1; i >= 0; i--) {
+    var t = tasks[i];
+    if (progress.done[t.id] || progress.skip[t.id]) {
+      delete progress.done[t.id];
+      delete progress.skip[t.id];
+      forcedId = t.id;
+      saveProgress(progress);
+      render();
+      return;
+    }
+  }
+}
+function stopRoutine() {
+  progress = { started: false, done: {}, skip: {}, shiftMs: 0 };
+  paused = false; pauseStart = null; forcedId = null;
+  saveProgress(progress);
+  render();
+}
+function togglePause() {
+  if (!progress.started) return;
+  if (!paused) { paused = true; pauseStart = new Date(); }
+  else {
+    progress.shiftMs = (progress.shiftMs || 0) + (new Date() - pauseStart);
+    paused = false; pauseStart = null;
+    saveProgress(progress);
+  }
+  render();
+}
+function jumpTo(id) {
+  if (!progress.started) return;
+  if (progress.done[id] || progress.skip[id]) return;
+  forcedId = id;
+  render();
+}
+
+/* ---------- 名前マスタの操作 ---------- */
+function renamePerson(i, value) {
+  var oldName = people[i];
+  var newName = trimToWidth(value.trim(), 10);
+  if (newName === "" || (newName !== oldName && people.indexOf(newName) >= 0)) {
+    render();   // 空・重複は元に戻す
+    return;
+  }
+  if (newName === oldName) return;
+  people[i] = newName;
+  savePeople(people);
+  settings.forEach(function (r) { if (r.name === oldName) r.name = newName; });
+  saveSettings(settings);
+  if (person === oldName) { person = newName; saveUi(); }
+  /* 今日の進捗キーも追従させる */
+  try {
+    var all = JSON.parse(localStorage.getItem(LS_PROGRESS) || "{}");
+    var oldKey = todayKey() + "|" + oldName;
+    if (all[oldKey]) {
+      all[todayKey() + "|" + newName] = all[oldKey];
+      delete all[oldKey];
+      localStorage.setItem(LS_PROGRESS, JSON.stringify(all));
+    }
+  } catch (e) {}
+  render();
+}
+function addPerson() {
+  var base = "新しい人";
+  var name = base, n = 2;
+  while (people.indexOf(name) >= 0) { name = base + n; n++; }
+  people.push(name);
+  savePeople(people);
+  render();
+}
+function deletePerson(i) {
+  if (people.length <= 1) return;
+  var name = people[i];
+  if (!confirm("「" + name + "」を削除しますか？\n登録済みのタスクも一緒に消えます。")) return;
+  people.splice(i, 1);
+  savePeople(people);
+  settings = settings.filter(function (r) { return r.name !== name; });
+  saveSettings(settings);
+  if (person === name) {
+    person = people[0];
+    saveUi();
+    progress = loadProgress();
+    paused = false; pauseStart = null; forcedId = null;
+  }
+  render();
+}
+
+/* ---------- 設定画面の操作 ---------- */
+function updateRow(id, field, value) {
+  var row = settings.filter(function (r) { return r.id === id; })[0];
+  if (!row) return;
+  if (field === "hour" || field === "minute") value = parseInt(value, 10);
+  if (field === "task") value = trimToWidth(value, 60);
+  row[field] = value;
+  saveSettings(settings);
+  if (field === "task") {
+    /* 入力中は再描画しない（フォーカス維持）。上限で切れた場合だけ反映 */
+    var input = document.getElementById("task-" + id);
+    if (input && input.value !== value) input.value = value;
+  }
+}
+function addRow() {
+  settings.push({ id: uid(), name: person, day: "平日", hour: 7, minute: 0, task: "" });
+  saveSettings(settings);
+  render();
+}
+function deleteRow(id) {
+  settings = settings.filter(function (r) { return r.id !== id; });
+  saveSettings(settings);
+  render();
+}
+
+/* ---------- 描画 ---------- */
+function render() {
+  if (view === "settings") renderSettings();
+  else renderTimer();
+}
+
+function renderTimer() {
+  var tasks = todayTasks();
+  var app = document.getElementById("app");
+  var dt = dayType();
+  var doneCount = tasks.filter(function (t) { return progress.done[t.id]; }).length;
+  var total = tasks.length;
+
+  var html = '<div class="tabs">' + people.map(function (n, i) {
+    return '<button class="' + (n === person ? "on" : "") + '" onclick="switchPersonByIndex(' + i + ')">' + esc(n) + '</button>';
+  }).join("") + '</div>';
+  html += '<div class="subrow"><div class="daytoggle">' +
+    ["平日", "休日"].map(function (t) {
+      return '<button class="' + (t === dt ? "on" : "") + '" onclick="setDayType(\'' + t + '\')">' + t + '</button>';
+    }).join("") +
+    '</div><button class="gear" onclick="openSettings()">⚙ 設定</button></div>';
+
+  if (total === 0) {
+    html += '<div class="card"><div class="empty">' + esc(person) + 'の' + dt + 'のタスクは<br>まだ登録されてないよ</div>' +
+      '<button class="big" onclick="openSettings()">⚙ 設定で登録する</button></div>';
+    app.innerHTML = html;
+    return;
+  }
+
+  if (!progress.started) {
+    var items = tasks.map(function (t) {
+      return "<div>・" + esc(t.task) + "　〜" + timeLabel(t) + "までに</div>";
+    }).join("");
+    html += '<div class="card"><div class="start-list">' + items + '</div>' +
+      '<button class="big" onclick="startRoutine()">はじめる ▶</button></div>' +
+      listHtml(tasks);
+    app.innerHTML = html;
+    return;
+  }
+
+  var cur = currentTask(tasks);
+  if (!cur) {
+    html += '<div class="card"><div class="done-msg">ぜんぶできたね！🎉</div>' +
+      '<div class="done-sub">' + doneCount + " / " + total + ' できたよ</div>' +
+      '<div class="bar" style="margin-top:16px"><div style="width:100%"></div></div>' +
+      '<button class="big" onclick="stopRoutine()">もういちど</button></div>' +
+      listHtml(tasks);
+    app.innerHTML = html;
+    return;
+  }
+
+  var now = new Date();
+  var remain = deadlineOf(cur) - now;
+  var totalRemain = deadlineOf(tasks[total - 1]) - now;
+  var pct = Math.round(doneCount / total * 100);
+  html += '<div class="card">' +
+    '<div class="progress-line">' + doneCount + " / " + total + " ・ 合計 " + fmt(totalRemain) + '</div>' +
+    '<div class="bar' + (totalRemain < 0 ? " over" : "") + '"><div style="width:' + pct + '%"></div></div>' +
+    '<div class="task-name">' + esc(cur.task) + '</div>' +
+    '<div class="deadline">' + timeLabel(cur) + ' までに</div>' +
+    '<div class="count' + (remain < 0 ? " over" : "") + (paused ? " paused" : "") + '">' + fmt(remain) + '</div>' +
+    '<div class="sub">' + (paused ? "一時停止中（締め切りも止まってるよ）" : remain < 0 ? "時間をオーバーしてるよ、急いで！" : "あとすこし！") + '</div>' +
+    '<button class="big" onclick="finishTask(\'done\')">✓ できた！</button>' +
+    '<div class="row"><button onclick="skipTask()">スキップ</button>' +
+    '<button class="blue" onclick="togglePause()">' + (paused ? "▶ 再開" : "⏸ 一時停止") + '</button></div>' +
+    '<div class="links"><button onclick="backOne()">1つ戻る</button>' +
+    '<button onclick="stopRoutine()">計測をやめる</button></div>' +
+    '</div>' +
+    listHtml(tasks);
+  app.innerHTML = html;
+}
+
+function listHtml(tasks) {
+  var rows = tasks.map(function (t) {
+    var st = progress.done[t.id] ? "done" : progress.skip[t.id] ? "skip" : "";
+    var cls = st === "done" ? "done" : st === "skip" ? "skipped" : "";
+    var mark = st === "done" ? "✓" : st === "skip" ? "–" : "";
+    var sub = st === "done" ? "できた！" : st === "skip" ? "スキップしたよ" : "〜" + timeLabel(t) + "までに";
+    return '<button class="' + cls + '" onclick="jumpTo(\'' + t.id + '\')"><span class="dot">' + mark +
+      '</span><span>' + esc(t.task) + '<small>' + sub + '</small></span></button>';
+  }).join("");
+  return '<div class="list">' + rows + '</div>';
+}
+
+function optionsHtml(values, selected) {
+  return values.map(function (v) {
+    var label = typeof v === "number" ? pad2(v) : v;
+    return '<option value="' + esc(v) + '"' + (String(v) === String(selected) ? " selected" : "") + '>' +
+      esc(label) + '</option>';
+  }).join("");
+}
+
+function renderSettings() {
+  var app = document.getElementById("app");
+  var hours = [], minutes = [];
+  for (var h = 0; h < 24; h++) hours.push(h);
+  for (var m = 0; m < 60; m += 5) minutes.push(m);
+
+  var personRows = people.map(function (n, i) {
+    return '<div class="person-row">' +
+      '<input type="text" value="' + esc(n) + '" placeholder="名前（全角10文字まで）" ' +
+      'onchange="renamePerson(' + i + ',this.value)">' +
+      '<button class="del" onclick="deletePerson(' + i + ')" title="この人を削除">✕</button>' +
+      '</div>';
+  }).join("");
+
+  var rows = settings.map(function (r, i) {
+    return "<tr>" +
+      '<td class="no">' + (i + 1) + "</td>" +
+      '<td><select onchange="updateRow(\'' + r.id + '\',\'name\',this.value)">' +
+        optionsHtml(people, r.name) + "</select></td>" +
+      '<td><select onchange="updateRow(\'' + r.id + '\',\'day\',this.value)">' +
+        optionsHtml(DAYTYPES, r.day) + "</select></td>" +
+      '<td class="time-cell">' +
+        '<select onchange="updateRow(\'' + r.id + '\',\'hour\',this.value)">' +
+          optionsHtml(hours, r.hour) + "</select> : " +
+        '<select onchange="updateRow(\'' + r.id + '\',\'minute\',this.value)">' +
+          optionsHtml(minutes, r.minute) + "</select></td>" +
+      '<td><input type="text" id="task-' + r.id + '" value="' + esc(r.task) + '" ' +
+        'placeholder="タスク（全角60文字まで）" ' +
+        'oninput="updateRow(\'' + r.id + '\',\'task\',this.value)"></td>' +
+      '<td><button class="del" onclick="deleteRow(\'' + r.id + '\')" title="この行を削除">✕</button></td>' +
+      "</tr>";
+  }).join("");
+
+  app.innerHTML =
+    '<div class="settings-head"><h2>⚙ 設定</h2>' +
+    '<button class="gear" onclick="closeSettings()">← タイマーに戻る</button></div>' +
+    '<div class="card">' +
+    '<div class="section-head">名前マスタ（タブに表示されます）</div>' +
+    personRows +
+    '<button class="add-row" onclick="addPerson()">＋ 人を追加</button>' +
+    '</div>' +
+    '<div class="section-head">タスク</div>' +
+    '<div class="table-scroll"><table class="settings">' +
+    "<tr><th>No</th><th>名前</th><th>平日/休日</th><th>時間</th><th>タスク</th><th></th></tr>" +
+    rows +
+    "</table></div>" +
+    '<button class="add-row" onclick="addRow()">＋ 行を追加</button>' +
+    '<div class="note">変更は自動で保存されます（このブラウザの中にだけ保存）。<br>' +
+    "名前を変えると、その人のタスク全部に反映されます。<br>" +
+    "「時間」はそのタスクを終わらせる時刻です。タイマー画面では時刻順に並びます。</div>";
+}
+
+/* ---------- 初期化 ---------- */
+var d = new Date();
+var wd = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+document.getElementById("date").textContent =
+  (d.getMonth() + 1) + "月" + d.getDate() + "日（" + wd + "）";
+render();
+setInterval(function () {
+  if (view === "timer" && progress.started && !paused) render();
+}, 500);
+
+/* オフラインでも開けるようにキャッシュ（https配信時のみ） */
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  navigator.serviceWorker.register("sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>
