@@ -4,75 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>朝の支度タイマー</title>
-<meta name="theme-color" content="#241a22">
+<meta name="theme-color" content="#fdeef4">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; background: #241a22; color: #f5eef2; font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif; }
+  body { margin: 0; background: #fdeef4; color: #5a3a44; font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 20px 18px 40px; }
-  .date { text-align: center; color: #cbb8c2; font-size: 20px; margin: 6px 0 14px; }
-  .tabs { display: flex; background: #3a2b34; border-radius: 999px; padding: 5px; gap: 4px; margin-bottom: 12px; }
-  .tabs button { flex: 1; border: 0; background: transparent; color: #d8c2cd; font-size: 19px; padding: 12px 0; border-radius: 999px; cursor: pointer; }
-  .tabs button.on { background: #4a3642; color: #fff; font-weight: bold; }
+  .date { text-align: center; color: #a97e8f; font-size: 20px; margin: 6px 0 14px; }
+  .tabs { display: flex; background: #f7dbe6; border-radius: 999px; padding: 5px; gap: 4px; margin-bottom: 12px; }
+  .tabs button { flex: 1; border: 0; background: transparent; color: #9c6b7d; font-size: 19px; padding: 12px 0; border-radius: 999px; cursor: pointer; }
+  .tabs button.on { background: #f49ac1; color: #fff; font-weight: bold; box-shadow: 0 2px 8px rgba(232,120,165,.45); }
   .subrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  .daytoggle { display: flex; background: #3a2b34; border-radius: 999px; padding: 4px; gap: 4px; }
-  .daytoggle button { border: 0; background: transparent; color: #d8c2cd; font-size: 16px; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
-  .daytoggle button.on { background: #4a3642; color: #fff; font-weight: bold; }
-  .gear { border: 0; background: #3a2b34; color: #e8cdd8; font-size: 16px; padding: 10px 20px; border-radius: 999px; cursor: pointer; }
-  .card { background: #33262e; border-radius: 22px; padding: 22px 20px; margin-bottom: 16px; }
-  .progress-line { text-align: center; color: #e8b7c8; font-size: 19px; margin-bottom: 10px; }
-  .bar { height: 12px; background: #4a3642; border-radius: 999px; overflow: hidden; }
-  .bar > div { height: 100%; background: #f2a0b8; width: 0%; transition: width .4s; }
-  .bar.over > div { background: #ff5d5d; }
+  .daytoggle { display: flex; background: #f7dbe6; border-radius: 999px; padding: 4px; gap: 4px; }
+  .daytoggle button { border: 0; background: transparent; color: #9c6b7d; font-size: 16px; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
+  .daytoggle button.on { background: #f49ac1; color: #fff; font-weight: bold; }
+  .gear { border: 0; background: #f7dbe6; color: #b04a72; font-size: 16px; padding: 10px 20px; border-radius: 999px; cursor: pointer; }
+  .card { background: #ffffff; border-radius: 22px; padding: 22px 20px; margin-bottom: 16px; box-shadow: 0 4px 18px rgba(214,120,160,.18); }
+  .progress-line { text-align: center; color: #c2437a; font-size: 19px; margin-bottom: 10px; }
+  .bar { height: 12px; background: #f7dbe6; border-radius: 999px; overflow: hidden; }
+  .bar > div { height: 100%; background: #f49ac1; width: 0%; transition: width .4s; }
+  .bar.over > div { background: #ff6b6b; }
   .task-name { text-align: center; font-size: 34px; font-weight: bold; margin: 18px 0 2px; word-break: break-all; }
-  .deadline { text-align: center; color: #cbb8c2; font-size: 19px; margin-bottom: 6px; }
-  .count { text-align: center; font-size: 84px; font-weight: bold; color: #f2a0b8; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .count.over { color: #ff5d5d; }
-  .count.paused { color: #9db8d6; }
-  .sub { text-align: center; color: #cbb8c2; font-size: 17px; min-height: 24px; }
-  .big { display: block; width: 100%; border: 0; border-radius: 999px; background: #f2a0b8; color: #3a1420; font-size: 30px; font-weight: bold; padding: 20px 0; margin-top: 18px; cursor: pointer; }
+  .deadline { text-align: center; color: #a97e8f; font-size: 19px; margin-bottom: 6px; }
+  .count { text-align: center; font-size: 84px; font-weight: bold; color: #e56b9f; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .count.over { color: #e5484d; }
+  .count.paused { color: #6b9bd6; }
+  .sub { text-align: center; color: #a97e8f; font-size: 17px; min-height: 24px; }
+  .big { display: block; width: 100%; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f8a5c2, #f78fb3); color: #fff; font-size: 30px; font-weight: bold; padding: 20px 0; margin-top: 18px; cursor: pointer; box-shadow: 0 4px 14px rgba(232,120,165,.45); }
   .big:active { transform: scale(.98); }
   .row { display: flex; gap: 12px; margin-top: 12px; }
-  .row button { flex: 1; border: 0; border-radius: 999px; padding: 15px 0; font-size: 19px; cursor: pointer; background: #4a3642; color: #e8cdd8; }
-  .row button.blue { background: #33506b; color: #cfe2f5; }
+  .row button { flex: 1; border: 0; border-radius: 999px; padding: 15px 0; font-size: 19px; cursor: pointer; background: #f7dbe6; color: #b04a72; }
+  .row button.blue { background: #dbeafe; color: #3b6ea5; }
   .links { display: flex; justify-content: center; gap: 34px; margin-top: 16px; }
-  .links button { background: none; border: 0; color: #cbb8c2; font-size: 16px; text-decoration: underline; cursor: pointer; }
-  .list button { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; border-radius: 18px; background: #3a2b34; color: #f5eef2; padding: 16px; margin-bottom: 10px; font-size: 20px; cursor: pointer; }
-  .list button.done { background: #4a3642; color: #e8b7c8; }
+  .links button { background: none; border: 0; color: #a97e8f; font-size: 16px; text-decoration: underline; cursor: pointer; }
+  .list button { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; border-radius: 18px; background: #ffffff; color: #5a3a44; padding: 16px; margin-bottom: 10px; font-size: 20px; cursor: pointer; box-shadow: 0 2px 10px rgba(214,120,160,.14); }
+  .list button.done { background: #fde3ee; color: #c2437a; }
   .list button.skipped { opacity: .55; }
-  .list .dot { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 3px solid #6b5560; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-  .list button.done .dot { background: #f2a0b8; border-color: #f2a0b8; color: #3a1420; }
-  .list small { display: block; color: #cbb8c2; font-size: 15px; margin-top: 2px; }
+  .list .dot { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 3px solid #eec3d4; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .list button.done .dot { background: #f49ac1; border-color: #f49ac1; color: #fff; }
+  .list small { display: block; color: #a97e8f; font-size: 15px; margin-top: 2px; }
   .done-msg { text-align: center; font-size: 30px; font-weight: bold; margin: 22px 0 6px; }
-  .done-sub { text-align: center; color: #e8b7c8; font-size: 20px; }
-  .note { text-align: center; color: #9c8690; font-size: 14px; margin-top: 22px; line-height: 1.6; }
-  .start-list { color: #cbb8c2; font-size: 18px; line-height: 2; }
-  .empty { text-align: center; color: #cbb8c2; font-size: 20px; padding: 30px 0; }
+  .done-sub { text-align: center; color: #c2437a; font-size: 20px; }
+  .note { text-align: center; color: #b98a9c; font-size: 14px; margin-top: 22px; line-height: 1.6; }
+  .start-list { color: #7a5563; font-size: 18px; line-height: 2; }
+  .empty { text-align: center; color: #a97e8f; font-size: 20px; padding: 30px 0; }
   /* 設定画面 */
   .settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   .settings-head h2 { margin: 0; font-size: 22px; }
-  .section-head { color: #e8b7c8; font-size: 17px; font-weight: bold; margin: 4px 0 12px; }
+  .section-head { color: #c2437a; font-size: 17px; font-weight: bold; margin: 4px 0 12px; }
   .person-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
   .person-row input[type="text"] {
-    flex: 1; background: #241a22; color: #f5eef2; border: 1px solid #6b5560; border-radius: 10px;
+    flex: 1; background: #fff7fa; color: #5a3a44; border: 1px solid #eec3d4; border-radius: 10px;
     font-size: 18px; padding: 10px 12px; font-family: inherit;
   }
-  .table-scroll { overflow-x: auto; border-radius: 16px; }
-  table.settings { width: 100%; min-width: 680px; border-collapse: collapse; background: #33262e; }
-  table.settings th, table.settings td { padding: 10px 8px; border-bottom: 1px solid #4a3642; text-align: left; vertical-align: middle; }
-  table.settings th { color: #e8b7c8; font-size: 15px; white-space: nowrap; }
-  table.settings td.no { color: #cbb8c2; text-align: center; width: 36px; }
+  .table-scroll { overflow-x: auto; border-radius: 16px; box-shadow: 0 4px 18px rgba(214,120,160,.18); }
+  table.settings { width: 100%; min-width: 680px; border-collapse: collapse; background: #ffffff; }
+  table.settings th, table.settings td { padding: 10px 8px; border-bottom: 1px solid #f7dbe6; text-align: left; vertical-align: middle; }
+  table.settings th { color: #c2437a; font-size: 15px; white-space: nowrap; }
+  table.settings td.no { color: #a97e8f; text-align: center; width: 36px; }
   table.settings select, table.settings input[type="text"] {
-    background: #241a22; color: #f5eef2; border: 1px solid #6b5560; border-radius: 10px;
+    background: #fff7fa; color: #5a3a44; border: 1px solid #eec3d4; border-radius: 10px;
     font-size: 17px; padding: 9px 8px; font-family: inherit;
   }
   table.settings select { cursor: pointer; }
   table.settings input[type="text"] { width: 100%; min-width: 180px; }
   .time-cell { white-space: nowrap; }
-  .del { border: 0; background: #4a3642; color: #e8cdd8; width: 38px; height: 38px; flex: none; border-radius: 50%; font-size: 17px; cursor: pointer; }
-  .add-row { display: block; width: 100%; border: 2px dashed #6b5560; background: transparent; color: #e8cdd8; font-size: 18px; padding: 14px 0; border-radius: 16px; margin-top: 14px; cursor: pointer; }
+  .del { border: 0; background: #f7dbe6; color: #b04a72; width: 38px; height: 38px; flex: none; border-radius: 50%; font-size: 17px; cursor: pointer; }
+  .add-row { display: block; width: 100%; border: 2px dashed #e8a9c3; background: transparent; color: #b04a72; font-size: 18px; padding: 14px 0; border-radius: 16px; margin-top: 14px; cursor: pointer; }
 </style>
 </head>
 <body>

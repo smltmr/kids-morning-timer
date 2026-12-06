@@ -1,7 +1,7 @@
 /* 朝の支度タイマー Service Worker
    - ページ本体はネットワーク優先（更新をすぐ反映）、オフライン時はキャッシュ
    - それ以外はキャッシュ優先 */
-var CACHE = "kids-timer-v1";
+var CACHE = "kids-timer-v2";
 var ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", function (e) {
