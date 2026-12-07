@@ -29,6 +29,7 @@
   .task-name { text-align: center; font-size: 34px; font-weight: bold; margin: 18px 0 2px; word-break: break-all; }
   .deadline { text-align: center; color: #a97e8f; font-size: 19px; margin-bottom: 6px; }
   .count { text-align: center; font-size: 84px; font-weight: bold; color: #e56b9f; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .count.long { font-size: 58px; }
   .count.over { color: #e5484d; }
   .count.paused { color: #6b9bd6; }
   .sub { text-align: center; color: #a97e8f; font-size: 17px; min-height: 24px; }
@@ -206,12 +207,23 @@ var paused = false;
 var pauseStart = null;
 var forcedId = null;                // リストからタップして選んだタスク
 
-function todayTasks() {
+function allTodayTasks() {
   var dt = dayType();
   return settings
     .filter(function (r) { return r.name === person && (r.day === dt || r.day === "毎日") && r.task.trim() !== ""; })
     .slice()
     .sort(function (a, b) { return (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute); });
+}
+/* 表示するのは締切が前後2時間以内のタスクだけ。
+   2時間以上先のタスクはまだ出さず、押し忘れて何時間も過ぎたタスクも出さない。 */
+var WINDOW_MS = 2 * 60 * 60 * 1000;
+function todayTasks() {
+  var now = new Date();
+  return allTodayTasks().filter(function (r) {
+    var d = new Date();
+    d.setHours(r.hour, r.minute, 0, 0);
+    return Math.abs(d - now) <= WINDOW_MS;
+  });
 }
 function deadlineOf(r) {
   var d = new Date();
@@ -404,8 +416,21 @@ function renderTimer() {
     '</div><button class="gear" onclick="openSettings()">⚙ 設定</button></div>';
 
   if (total === 0) {
-    html += '<div class="card"><div class="empty">' + esc(person) + 'の' + dt + 'のタスクは<br>まだ登録されてないよ</div>' +
-      '<button class="big" onclick="openSettings()">⚙ 設定で登録する</button></div>';
+    var all = allTodayTasks();
+    if (all.length === 0) {
+      html += '<div class="card"><div class="empty">' + esc(person) + 'の' + dt + 'のタスクは<br>まだ登録されてないよ</div>' +
+        '<button class="big" onclick="openSettings()">⚙ 設定で登録する</button></div>';
+    } else {
+      var now2 = new Date();
+      var next = all.filter(function (r) {
+        var d = new Date();
+        d.setHours(r.hour, r.minute, 0, 0);
+        return d > now2;
+      })[0];
+      html += '<div class="card"><div class="empty">いまの時間帯のタスクはないよ' +
+        (next ? '<br>次のタスクは ' + timeLabel(next) + '「' + esc(next.task) + '」' : '<br>今日のタスクはおしまい') +
+        '</div></div>';
+    }
     app.innerHTML = html;
     return;
   }
@@ -441,7 +466,7 @@ function renderTimer() {
     '<div class="bar' + (totalRemain < 0 ? " over" : "") + '"><div style="width:' + pct + '%"></div></div>' +
     '<div class="task-name">' + esc(cur.task) + '</div>' +
     '<div class="deadline">' + timeLabel(cur) + ' までに</div>' +
-    '<div class="count' + (remain < 0 ? " over" : "") + (paused ? " paused" : "") + '">' + fmt(remain) + '</div>' +
+    '<div class="count' + (remain < 0 ? " over" : "") + (paused ? " paused" : "") + (fmt(remain).length >= 8 ? " long" : "") + '">' + fmt(remain) + '</div>' +
     '<div class="sub">' + (paused ? "一時停止中（締め切りも止まってるよ）" : remain < 0 ? "時間をオーバーしてるよ、急いで！" : "あとすこし！") + '</div>' +
     '<button class="big" onclick="finishTask(\'done\')">✓ できた！</button>' +
     '<div class="row"><button onclick="skipTask()">スキップ</button>' +
@@ -525,14 +550,50 @@ function renderSettings() {
     "「時間」はそのタスクを終わらせる時刻です。タイマー画面では時刻順に並びます。</div>";
 }
 
+/* ---------- 画面常時点灯（計測中だけ） ----------
+   専用端末で常時表示する運用向け。Wake Lock 非対応ブラウザでは何もしない
+   （その場合は端末側の画面消灯時間を長く設定する）。 */
+var wakeLockSentinel = null;
+var wakeLockPending = false;
+function syncWakeLock() {
+  var want = view === "timer" && progress.started && !paused &&
+    document.visibilityState === "visible";
+  if (want && !wakeLockSentinel && !wakeLockPending &&
+      "wakeLock" in navigator) {
+    wakeLockPending = true;
+    navigator.wakeLock.request("screen").then(function (s) {
+      wakeLockPending = false;
+      wakeLockSentinel = s;
+      s.addEventListener("release", function () {
+        if (wakeLockSentinel === s) wakeLockSentinel = null;
+      });
+      syncWakeLock();
+    }).catch(function () { wakeLockPending = false; });
+  } else if (!want && wakeLockSentinel) {
+    var s2 = wakeLockSentinel;
+    wakeLockSentinel = null;
+    s2.release().catch(function () {});
+  }
+}
+document.addEventListener("visibilitychange", syncWakeLock);
+
 /* ---------- 初期化 ---------- */
-var d = new Date();
-var wd = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
-document.getElementById("date").textContent =
-  (d.getMonth() + 1) + "月" + d.getDate() + "日（" + wd + "）";
+function updateDateLabel() {
+  var d = new Date();
+  var wd = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+  document.getElementById("date").textContent =
+    (d.getMonth() + 1) + "月" + d.getDate() + "日（" + wd + "）";
+}
+updateDateLabel();
 render();
+var tickCount = 0;
 setInterval(function () {
-  if (view === "timer" && progress.started && !paused) render();
+  updateDateLabel(); /* 常時表示で日付が変わっても表示を追従させる */
+  syncWakeLock();
+  tickCount++;
+  if (view !== "timer") return;
+  if (progress.started && !paused) render();
+  else if (!progress.started && tickCount % 60 === 0) render(); /* 表示ウィンドウに入ったタスクを出す */
 }, 500);
 
 /* オフラインでも開けるようにキャッシュ（https配信時のみ） */
