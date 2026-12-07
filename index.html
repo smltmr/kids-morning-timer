@@ -92,7 +92,7 @@
    - タイマー画面は「名前」×「平日/休日（毎日含む）」のタスクを時刻順に表示。
    - 締め切りは各タスクの「時間」。一時停止すると締め切りも後ろへずれる。
    ============================================================ */
-var DEFAULT_PEOPLE = ["長男", "次男", "長女", "ママ", "パパ"];
+var DEFAULT_PEOPLE = ["第一子", "第二子", "第三子", "ママ", "パパ"];
 var DAYTYPES = ["平日", "休日", "毎日"];
 var LS_PEOPLE = "kidsTimer.people.v1";
 var LS_SETTINGS = "kidsTimer.settings.v1";
@@ -143,9 +143,9 @@ var people = loadPeople();
 /* ---------- タスク設定データ ---------- */
 function seedSettings() {
   return [
-    { id: uid(), name: "長男", day: "平日", hour: 6,  minute: 45, task: "水筒準備" },
-    { id: uid(), name: "長男", day: "平日", hour: 19, minute: 0,  task: "プリントをママに渡す" },
-    { id: uid(), name: "次男", day: "平日", hour: 6,  minute: 45, task: "水筒準備" }
+    { id: uid(), name: "第一子", day: "平日", hour: 6,  minute: 45, task: "水筒準備" },
+    { id: uid(), name: "第一子", day: "平日", hour: 19, minute: 0,  task: "プリントをママに渡す" },
+    { id: uid(), name: "第二子", day: "平日", hour: 6,  minute: 45, task: "水筒準備" }
   ];
 }
 function loadSettings() {
@@ -634,8 +634,11 @@ function renderSettings() {
 var wakeLockSentinel = null;
 var wakeLockPending = false;
 function syncWakeLock() {
+  /* 表示ウィンドウ内に未完了タスクがある間だけ点灯を維持する。
+     全部終わった後や、押し忘れてウィンドウを過ぎた後は画面を消せるようにする。 */
   var want = view === "timer" && progress.started && !paused &&
-    document.visibilityState === "visible";
+    document.visibilityState === "visible" &&
+    !!currentTask(todayTasks());
   if (want && !wakeLockSentinel && !wakeLockPending &&
       "wakeLock" in navigator) {
     wakeLockPending = true;
@@ -665,8 +668,20 @@ function updateDateLabel() {
 updateDateLabel();
 render();
 var tickCount = 0;
+var currentDateKey = todayKey();
 setInterval(function () {
   updateDateLabel(); /* 常時表示で日付が変わっても表示を追従させる */
+  if (todayKey() !== currentDateKey) {
+    /* ページを開いたまま翌日になったら、前日の進捗・一時停止・手動の平日/休日切替を持ち越さない */
+    currentDateKey = todayKey();
+    if (dayOverride && dayOverride.date !== currentDateKey) {
+      dayOverride = null;
+      saveUi();
+    }
+    progress = loadProgress();
+    paused = false; pauseStart = null; forcedId = null;
+    if (view === "timer") render();
+  }
   syncWakeLock();
   tickCount++;
   if (view !== "timer") return;
