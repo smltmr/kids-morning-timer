@@ -393,6 +393,74 @@ function deleteRow(id) {
   render();
 }
 
+/* ---------- 設定のエクスポート / インポート ---------- */
+function exportSettings() {
+  var data = {
+    app: "kids-morning-timer",
+    version: 1,
+    people: people.slice(),
+    tasks: settings.map(function (r) {
+      return { name: r.name, day: r.day, hour: r.hour, minute: r.minute, task: r.task };
+    })
+  };
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kids-timer-settings.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+function importSettingsFile(input) {
+  var file = input.files && input.files[0];
+  input.value = "";
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var data;
+    try { data = JSON.parse(reader.result); } catch (e) {
+      alert("ファイルを読めませんでした（JSON形式ではありません）");
+      return;
+    }
+    var newPeople = Array.isArray(data.people)
+      ? data.people.filter(function (n) { return typeof n === "string" && n.trim() !== ""; })
+          .map(function (n) { return trimToWidth(n.trim(), 10); })
+      : [];
+    /* 重複を除く */
+    newPeople = newPeople.filter(function (n, i) { return newPeople.indexOf(n) === i; });
+    if (newPeople.length === 0) {
+      alert("名前マスタが入っていないファイルです");
+      return;
+    }
+    var newTasks = (Array.isArray(data.tasks) ? data.tasks : [])
+      .filter(function (r) {
+        return r && newPeople.indexOf(r.name) >= 0 &&
+          DAYTYPES.indexOf(r.day) >= 0 &&
+          Number.isInteger(r.hour) && r.hour >= 0 && r.hour <= 23 &&
+          Number.isInteger(r.minute) && r.minute >= 0 && r.minute <= 59 &&
+          typeof r.task === "string";
+      })
+      .map(function (r) {
+        return { id: uid(), name: r.name, day: r.day, hour: r.hour,
+                 minute: r.minute, task: trimToWidth(r.task, 60) };
+      });
+    if (!confirm("設定を読み込みますか？\n名前 " + newPeople.length + "人・タスク " + newTasks.length +
+                 "件で、いまの設定は上書きされます。")) return;
+    people = newPeople;
+    savePeople(people);
+    settings = newTasks;
+    saveSettings(settings);
+    if (people.indexOf(person) < 0) person = people[0];
+    saveUi();
+    progress = loadProgress();
+    paused = false; pauseStart = null; forcedId = null;
+    render();
+    alert("読み込みました");
+  };
+  reader.readAsText(file);
+}
+
 /* ---------- 描画 ---------- */
 function render() {
   if (view === "settings") renderSettings();
@@ -545,6 +613,16 @@ function renderSettings() {
     rows +
     "</table></div>" +
     '<button class="add-row" onclick="addRow()">＋ 行を追加</button>' +
+    '<div class="card" style="margin-top:16px">' +
+    '<div class="section-head">バックアップ</div>' +
+    '<div class="row" style="margin-top:0">' +
+    '<button onclick="exportSettings()">⬇ エクスポート</button>' +
+    '<button class="blue" onclick="document.getElementById(\'import-file\').click()">⬆ インポート</button>' +
+    '</div>' +
+    '<input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importSettingsFile(this)">' +
+    '<div class="note" style="margin-top:12px">エクスポートで設定ファイル（kids-timer-settings.json）を保存できます。<br>' +
+    '端末交換やデータ消失のときは、インポートでそのファイルを読み込んでください。</div>' +
+    '</div>' +
     '<div class="note">変更は自動で保存されます（このブラウザの中にだけ保存）。<br>' +
     "名前を変えると、その人のタスク全部に反映されます。<br>" +
     "「時間」はそのタスクを終わらせる時刻です。タイマー画面では時刻順に並びます。</div>";
